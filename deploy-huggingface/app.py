@@ -3,7 +3,7 @@ import re
 import sys
 import time
 import json
-IS_ZEROGPU = os.environ.get("SPACES_ZERO_GPU", "").lower() == "true"
+IS_ZEROGPU = os.environ.get("SPACES_ZERO_GPU", "").lower() in ("1", "true", "yes")
 if IS_ZEROGPU:
     try:
         import spaces
