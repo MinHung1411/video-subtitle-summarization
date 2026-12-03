@@ -3,9 +3,14 @@ import re
 import sys
 import time
 import json
-try:
-    import spaces
-except ImportError:
+IS_ZEROGPU = os.environ.get("SPACES_ZERO_GPU", "").lower() == "true"
+if IS_ZEROGPU:
+    try:
+        import spaces
+    except ImportError:
+        IS_ZEROGPU = False
+
+if not IS_ZEROGPU:
     class spaces:
         @staticmethod
         def GPU(duration=1):
@@ -242,6 +247,7 @@ def process_pipeline(
         total_elapsed = time.time() - t_start
 
         # Clean Cohesive Metadata Bar
+        compute_label = "ZeroGPU" if IS_ZEROGPU else "CPU (16GB RAM)"
         meta_info = (
             f"""<div style="background: #ffffff; border: 1px solid #dadce0; border-radius: 8px; padding: 8px 14px; margin-top: 8px; font-size: 12.5px; color: #3c4043; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
               <span>Nguồn: <strong style="color: #202124;">{title}</strong></span>
@@ -249,7 +255,7 @@ def process_pipeline(
               <span>Ngôn ngữ: <strong style="background: #e8f0fe; color: #1a73e8; padding: 2px 8px; border-radius: 4px; font-size: 11.5px; border: 1px solid #d2e3fc;">{detected_lang.upper()}</strong></span>
               <span>Số từ: <strong>{word_count:,}</strong></span>
               <span>Thời gian: <strong style="color: #188038;">{total_elapsed:.1f}s</strong></span>
-              <span style="color: #5f6368; font-size: 11.5px; background: #f8f9fa; padding: 2px 8px; border-radius: 4px; border: 1px solid #dadce0;">ZeroGPU</span>
+              <span style="color: #5f6368; font-size: 11.5px; background: #f8f9fa; padding: 2px 8px; border-radius: 4px; border: 1px solid #dadce0;">{compute_label}</span>
             </div>"""
         )
 
@@ -287,10 +293,11 @@ def process_pipeline(
     except Exception as e:
         return None, f"Lỗi hệ thống: {str(e)}", "", "", "", None
 
-@spaces.GPU(duration=1)
-def _zerogpu_keeper():
-    """Startup probe function for container initialization."""
-    return True
+if IS_ZEROGPU:
+    @spaces.GPU(duration=1)
+    def _zerogpu_keeper():
+        """Startup probe function when ZeroGPU hardware is enabled."""
+        return True
 
 def run_text_tab(text, target_lang, max_tokens, min_tokens, num_beams):
     meta, summary, chaps, eval_rep, trans, dl = process_pipeline(

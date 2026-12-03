@@ -198,7 +198,7 @@ def transcribe_audio(audio_path: str, model_size: str = "base", language: str = 
     t0 = time.time()
     try:
         model = load_whisper_model(model_size)
-        use_fp16 = torch.cuda.is_available()
+        use_fp16 = (DEVICE != "cpu") and torch.cuda.is_available()
 
         context_prompt = (
             "Đây là bản ghi âm video bài phát biểu hoặc phỏng vấn có phụ đề rõ ràng, viết hoa tên riêng chính xác (Nick Vujicic, Australia, Melbourne, Stanford, Steve Jobs)."
