@@ -28,6 +28,11 @@ def main():
         action="store_true",
         help="Only update Space hardware without re-uploading files"
     )
+    parser.add_argument(
+        "--clean",
+        action="store_true",
+        help="Delete remote files not present in deploy-huggingface (useful when migrating/overwriting another Space)"
+    )
     args = parser.parse_args()
 
     token = args.token or os.environ.get("HF_TOKEN")
@@ -45,6 +50,7 @@ def main():
             repo_type="space",
             commit_message=args.message,
             ignore_patterns=["__pycache__/*", "*.pyc", "*.DS_Store", ".cache/*"],
+            delete_patterns=["*"] if args.clean else None,
             token=token
         )
         print(f"[+] Upload committed successfully! Commit: {commit_info.commit_id[:7] if hasattr(commit_info, 'commit_id') else 'OK'}")
